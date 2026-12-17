@@ -1,22 +1,33 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
+
+// Self-hosted (OFL licences in src/fonts) so there is no third-party font request.
+const display = localFont({
+  src: "../fonts/bricolage-grotesque-latin-wght-normal.woff2",
+  variable: "--font-display",
+  weight: "200 800",
+  display: "swap",
+});
+
+const text = localFont({
+  src: "../fonts/public-sans-latin-wght-normal.woff2",
+  variable: "--font-text",
+  weight: "100 900",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Overspend: find out what your LLM API bill should cost",
   description:
-    "A free calculator that shows which cheaper models, caching, batch pricing and routing would cut your LLM API bill.",
+    "A free audit of your LLM API bill: cheaper models that meet your quality bar, prompt caching, batch pricing and routing, with every price linked to its source.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${display.variable} ${text.variable}`}>
       {/* suppressHydrationWarning: browser extensions (e.g. Grammarly) add attributes to <body> before React loads. Only affects <body>'s own attributes. */}
-      <body
-        className="flex min-h-full flex-col bg-white font-sans text-zinc-900"
-        suppressHydrationWarning
-      >
-        {children}
-      </body>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }
