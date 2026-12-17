@@ -47,6 +47,20 @@ export interface ModelPrice {
   batchDiscount?: number;
 }
 
+/**
+ * Quality tier of a model for one task type.
+ * 1 = frontier, 2 = strong mid-tier, 3 = budget but adequate.
+ * Placements and their sources live in MODEL_TIERS.md.
+ */
+export type Tier = 1 | 2 | 3;
+
+export type TierTable = Record<string, Record<TaskType, Tier>>;
+
+export interface ModelCatalog {
+  models: ModelPrice[];
+  tiers: TierTable;
+}
+
 /** One line of a user's workload, e.g. "support chat on Model A". */
 export interface WorkloadLine {
   id: string;
