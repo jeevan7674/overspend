@@ -10,7 +10,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="flex min-h-full flex-col bg-white font-sans text-zinc-900">
+      {/* suppressHydrationWarning: browser extensions (e.g. Grammarly) add attributes to <body> before React loads. Only affects <body>'s own attributes. */}
+      <body
+        className="flex min-h-full flex-col bg-white font-sans text-zinc-900"
+        suppressHydrationWarning
+      >
         {children}
       </body>
     </html>
