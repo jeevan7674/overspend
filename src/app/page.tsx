@@ -97,9 +97,9 @@ export default function Home() {
               Describe your workload in plain English. Overspend checks cheaper models, prompt
               caching, batch pricing and routing, and shows every saving line by line.
             </p>
-            <a className="button" href="#start">
+            <Link className="button" href="/audit">
               Audit my LLM bill
-            </a>
+            </Link>
             <p className="fine">Free, no sign-up, about two minutes.</p>
           </div>
           <AuditedBill workload={EXAMPLE_WORKLOAD} analysis={analysis} />
@@ -146,16 +146,6 @@ export default function Home() {
           </ul>
         </section>
 
-        <section id="start" className="start wrap" aria-labelledby="start-title">
-          <h2 id="start-title">Start your audit</h2>
-          <p>
-            The calculator is being built this week. Follow along on{" "}
-            <a className="text-link" href={REPO}>
-              GitHub
-            </a>
-            .
-          </p>
-        </section>
 
 
         <section className="faq wrap" aria-labelledby="faq-title">

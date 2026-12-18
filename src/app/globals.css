@@ -489,3 +489,225 @@ a {
   color: var(--color-ink-soft);
   max-width: 40rem;
 }
+
+/* ── Audit page: calculator ───────────────────────────────────────────── */
+.audit {
+  padding-block: 1.5rem 5rem;
+}
+
+.audit-title {
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+}
+
+.calc {
+  margin-top: 2.5rem;
+  display: grid;
+  gap: 2.5rem;
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .calc {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  .calc-results {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+.calc-line {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem 1.5rem;
+  background: var(--color-paper);
+  border-radius: 0.25rem;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+  .calc-line {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 1.75rem 2rem 2rem;
+  }
+  .field-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.calc-line legend {
+  float: left;
+  width: 100%;
+  grid-column: 1 / -1;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.field label {
+  font-weight: 650;
+  font-size: 0.95rem;
+}
+
+.hint {
+  font-size: 0.85rem;
+  color: var(--color-ink-soft);
+  line-height: 1.4;
+}
+
+.input-wrap {
+  position: relative;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #8a94a3;
+  border-radius: 0.3rem;
+  background: var(--color-paper);
+  font: inherit;
+  color: inherit;
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--color-correction);
+  box-shadow: inset 0 0 0 1px var(--color-correction);
+}
+
+.suffix {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-ink-soft);
+  pointer-events: none;
+}
+
+.field-error {
+  color: var(--color-correction);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.link-button {
+  justify-self: start;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.calc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.button-secondary {
+  margin-top: 0;
+  background: transparent;
+  color: var(--color-ink);
+  border: 2px solid var(--color-ink);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.button-secondary:hover {
+  background: var(--color-paper);
+}
+
+.button-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.calc-results {
+  background: var(--color-paper);
+  border-radius: 0.25rem;
+  padding: 1.75rem;
+  box-shadow: 0 24px 48px -28px rgb(26 34 48 / 0.35);
+}
+
+.results-empty {
+  color: var(--color-ink-soft);
+}
+
+.results-headline {
+  display: grid;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 2px solid var(--color-ink);
+}
+
+.results-headline dt {
+  font-size: 0.9rem;
+  color: var(--color-ink-soft);
+}
+
+.results-headline dd {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.results-saving dd {
+  font-size: 2.1rem;
+}
+
+.results-saving mark {
+  color: inherit;
+  background: linear-gradient(var(--color-highlight), var(--color-highlight)) no-repeat 0 100% /
+    100% 65%;
+  padding-inline: 0.1em;
+}
+
+.results-note {
+  margin-top: 1rem;
+  font-size: 0.95rem;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--color-ink);
+  background: var(--color-page);
+}
+
+.results-lines li {
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.results-line-title {
+  font-weight: 700;
+}
+
+.results-line-change {
+  font-variant-numeric: tabular-nums;
+}
+
+.results-line-reason {
+  margin-top: 0.25rem;
+  color: var(--color-correction);
+  font-size: 0.9rem;
+}
+
+.results-incomplete {
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  color: var(--color-ink-soft);
+}
