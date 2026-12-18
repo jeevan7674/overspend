@@ -25,3 +25,22 @@ describe("model price table", () => {
     for (const p of PROVIDERS) expect(providers.has(p), p).toBe(true);
   });
 });
+
+describe("tier table", () => {
+  it("rates every priced model, and only priced models", async () => {
+    const { TIERS } = await import("./tiers");
+    const priced = new Set(MODELS.map((m) => m.id));
+    for (const id of Object.keys(TIERS)) expect(priced.has(id), id).toBe(true);
+    for (const id of priced) expect(TIERS[id], id).toBeDefined();
+  });
+
+  it("has at least one frontier and one budget model for every task type", async () => {
+    const { TIERS } = await import("./tiers");
+    const { TASK_TYPES } = await import("@/lib/engine/types");
+    for (const task of TASK_TYPES) {
+      const tiers = Object.values(TIERS).map((t) => t[task]);
+      expect(tiers, task).toContain(1);
+      expect(tiers, task).toContain(3);
+    }
+  });
+});

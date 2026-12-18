@@ -1,4 +1,5 @@
 import { MODELS } from "@/lib/data/models";
+import { TIERS } from "@/lib/data/tiers";
 import { analyseWorkload } from "@/lib/engine/levers";
 import type { ModelCatalog, WorkloadLine } from "@/lib/engine/types";
 
@@ -34,9 +35,7 @@ export const EXAMPLE_WORKLOAD: WorkloadLine[] = [
   },
 ];
 
-// Quality tiers are added with MODEL_TIERS.md; until then the engine can only
-// apply levers that don't need them (caching, batch, committed capacity).
-export const EXAMPLE_CATALOG: ModelCatalog = { models: MODELS, tiers: {} };
+export const EXAMPLE_CATALOG: ModelCatalog = { models: MODELS, tiers: TIERS };
 
 export function exampleAnalysis() {
   return analyseWorkload(EXAMPLE_WORKLOAD, EXAMPLE_CATALOG);

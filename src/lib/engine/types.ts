@@ -54,7 +54,8 @@ export interface ModelPrice {
  */
 export type Tier = 1 | 2 | 3;
 
-export type TierTable = Record<string, Record<TaskType, Tier>>;
+/** Missing task = not rated for that task, so never recommended for it. */
+export type TierTable = Record<string, Partial<Record<TaskType, Tier>>>;
 
 export interface ModelCatalog {
   models: ModelPrice[];
