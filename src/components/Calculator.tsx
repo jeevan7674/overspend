@@ -6,7 +6,10 @@ import { TIERS } from "@/lib/data/tiers";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/draft-storage";
 import { analyseWorkload } from "@/lib/engine/levers";
 import type { QualityNeed, TaskType } from "@/lib/engine/types";
+import type { InferredField } from "@/lib/schema/intake";
 import { blankLine, type FormLine, parseForm } from "@/lib/workload-form";
+import { LeadCapture } from "./LeadCapture";
+import { PlainEnglishIntake } from "./PlainEnglishIntake";
 import { Results } from "./Results";
 
 const CATALOG = { models: MODELS, tiers: TIERS };
@@ -35,6 +38,18 @@ const QUALITY: { value: QualityNeed; label: string }[] = [
   { value: "cheapest_that_works", label: "Cheapest that works" },
 ];
 
+const FORM_TO_INFERRED: Partial<Record<keyof FormLine, InferredField>> = {
+  label: "label",
+  modelId: "modelId",
+  requestsPerMonth: "requestsPerMonth",
+  avgInputTokens: "avgInputTokens",
+  avgOutputTokens: "avgOutputTokens",
+  taskType: "taskType",
+  quality: "quality",
+  cachedPrefixPct: "cachedPrefixShare",
+  batchablePct: "batchableShare",
+};
+
 const modelGroups = Object.entries(
   MODELS.reduce<Record<string, typeof MODELS>>((acc, m) => {
     (acc[m.provider] ??= []).push(m);
@@ -44,6 +59,7 @@ const modelGroups = Object.entries(
 
 export function Calculator() {
   const [lines, setLines] = useState<FormLine[]>(() => [blankLine("line-1")]);
+  const [inferredById, setInferredById] = useState<Record<string, InferredField[]>>({});
   const [restored, setRestored] = useState(false);
 
   // Restore the saved draft after hydration, so server and client HTML match.
@@ -65,8 +81,32 @@ export function Calculator() {
   );
   const incomplete = lines.length - parsed.lines.length;
 
-  const update = (id: string, patch: Partial<FormLine>) =>
+  const update = (id: string, patch: Partial<FormLine>) => {
     setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+    const edited = (Object.keys(patch) as (keyof FormLine)[])
+      .map((k) => FORM_TO_INFERRED[k])
+      .filter((k): k is InferredField => Boolean(k));
+    if (edited.length > 0) {
+      setInferredById((prev) => {
+        const cur = prev[id];
+        if (!cur) return prev;
+        return { ...prev, [id]: cur.filter((f) => !edited.includes(f)) };
+      });
+    }
+  };
+
+  const applyIntake = (nextLines: FormLine[], nextInferred: Record<string, InferredField[]>) => {
+    setLines(nextLines);
+    setInferredById(nextInferred);
+  };
+
+  const isGuessed = (lineId: string, field: keyof FormLine) => {
+    const mapped = FORM_TO_INFERRED[field];
+    return Boolean(mapped && inferredById[lineId]?.includes(mapped));
+  };
+
+  const guessedBadge = (lineId: string, field: keyof FormLine) =>
+    isGuessed(lineId, field) ? <span className="inferred-badge">Guessed</span> : null;
 
   const errors = parsed.errors;
   // Only show errors on fields the user has typed into, not on an empty new line.
@@ -74,181 +114,213 @@ export function Calculator() {
     l.requestsPerMonth !== "" || l.avgInputTokens !== "" || l.avgOutputTokens !== "";
 
   return (
-    <div className="calc">
-      <form className="calc-form" onSubmit={(e) => e.preventDefault()} noValidate>
-        {lines.map((line, i) => {
-          const err = touched(line) ? (errors[i] ?? {}) : {};
-          const fid = (name: string) => `${line.id}-${name}`;
-          const numberField = (
-            name: "requestsPerMonth" | "avgInputTokens" | "avgOutputTokens" | "cachedPrefixPct" | "batchablePct",
-            label: string,
-            hint?: string,
-            suffix?: string,
-          ) => (
-            <div className="field">
-              <label htmlFor={fid(name)}>{label}</label>
-              {hint && (
-                <p className="hint" id={fid(`${name}-hint`)}>
-                  {hint}
-                </p>
-              )}
-              <div className="input-wrap">
-                <input
-                  id={fid(name)}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={line[name]}
-                  onChange={(e) => update(line.id, { [name]: e.target.value })}
-                  aria-invalid={err[name] ? true : undefined}
-                  aria-describedby={
-                    [hint && fid(`${name}-hint`), err[name] && fid(`${name}-err`)]
-                      .filter(Boolean)
-                      .join(" ") || undefined
-                  }
-                />
-                {suffix && <span className="suffix">{suffix}</span>}
-              </div>
-              {err[name] && (
-                <p className="field-error" id={fid(`${name}-err`)}>
-                  {err[name]}
-                </p>
-              )}
-            </div>
-          );
+    <div className="calc-shell">
+      <PlainEnglishIntake onApply={applyIntake} />
 
-          return (
-            <fieldset key={line.id} className="calc-line">
-              <legend>{line.label.trim() || `Workload ${i + 1}`}</legend>
-
-              <div className="field field-wide">
-                <label htmlFor={fid("label")}>What is it?</label>
-                <input
-                  id={fid("label")}
-                  placeholder="e.g. Support chatbot"
-                  value={line.label}
-                  maxLength={120}
-                  onChange={(e) => update(line.id, { label: e.target.value })}
-                />
-              </div>
-
+      <div className="calc">
+        <form className="calc-form" onSubmit={(e) => e.preventDefault()} noValidate>
+          {lines.map((line, i) => {
+            const err = touched(line) ? (errors[i] ?? {}) : {};
+            const fid = (name: string) => `${line.id}-${name}`;
+            const numberField = (
+              name:
+                | "requestsPerMonth"
+                | "avgInputTokens"
+                | "avgOutputTokens"
+                | "cachedPrefixPct"
+                | "batchablePct",
+              label: string,
+              hint?: string,
+              suffix?: string,
+            ) => (
               <div className="field">
-                <label htmlFor={fid("model")}>Model you use now</label>
-                <select
-                  id={fid("model")}
-                  value={line.modelId}
-                  onChange={(e) => update(line.id, { modelId: e.target.value })}
-                >
-                  {modelGroups.map(([provider, models]) => (
-                    <optgroup key={provider} label={PROVIDER_LABEL[provider] ?? provider}>
-                      {models.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.displayName}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+                <label htmlFor={fid(name)}>
+                  {label} {guessedBadge(line.id, name)}
+                </label>
+                {hint && (
+                  <p className="hint" id={fid(`${name}-hint`)}>
+                    {hint}
+                  </p>
+                )}
+                <div className="input-wrap">
+                  <input
+                    id={fid(name)}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={line[name]}
+                    onChange={(e) => update(line.id, { [name]: e.target.value })}
+                    aria-invalid={err[name] ? true : undefined}
+                    aria-describedby={
+                      [hint && fid(`${name}-hint`), err[name] && fid(`${name}-err`)]
+                        .filter(Boolean)
+                        .join(" ") || undefined
+                    }
+                  />
+                  {suffix && <span className="suffix">{suffix}</span>}
+                </div>
+                {err[name] && (
+                  <p className="field-error" id={fid(`${name}-err`)}>
+                    {err[name]}
+                  </p>
+                )}
               </div>
+            );
 
-              <div className="field">
-                <label htmlFor={fid("task")}>Task</label>
-                <select
-                  id={fid("task")}
-                  value={line.taskType}
-                  onChange={(e) => update(line.id, { taskType: e.target.value as TaskType })}
-                >
-                  {TASKS.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            return (
+              <fieldset key={line.id} className="calc-line">
+                <legend>{line.label.trim() || `Workload ${i + 1}`}</legend>
 
-              <div className="field">
-                <label htmlFor={fid("quality")}>Quality you need</label>
-                <select
-                  id={fid("quality")}
-                  value={line.quality}
-                  onChange={(e) => update(line.id, { quality: e.target.value as QualityNeed })}
-                >
-                  {QUALITY.map((q) => (
-                    <option key={q.value} value={q.value}>
-                      {q.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                <div className="field field-wide">
+                  <label htmlFor={fid("label")}>
+                    What is it? {guessedBadge(line.id, "label")}
+                  </label>
+                  <input
+                    id={fid("label")}
+                    placeholder="e.g. Support chatbot"
+                    value={line.label}
+                    maxLength={120}
+                    onChange={(e) => update(line.id, { label: e.target.value })}
+                  />
+                </div>
 
-              {numberField("requestsPerMonth", "Requests per month")}
-              {numberField("avgInputTokens", "Input tokens per request", "Average, including the system prompt.")}
-              {numberField("avgOutputTokens", "Output tokens per request", "Average length of the reply.")}
-              {numberField(
-                "cachedPrefixPct",
-                "Repeated part of each prompt",
-                "System prompt or shared context that's the same every time.",
-                "%",
-              )}
-              {numberField(
-                "batchablePct",
-                "Requests that can wait 24 hours",
-                "Overnight jobs, backfills, anything nobody is waiting on.",
-                "%",
-              )}
+                <div className="field">
+                  <label htmlFor={fid("model")}>
+                    Model you use now {guessedBadge(line.id, "modelId")}
+                  </label>
+                  <select
+                    id={fid("model")}
+                    value={line.modelId}
+                    onChange={(e) => update(line.id, { modelId: e.target.value })}
+                  >
+                    {modelGroups.map(([provider, models]) => (
+                      <optgroup key={provider} label={PROVIDER_LABEL[provider] ?? provider}>
+                        {models.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.displayName}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </div>
 
-              {lines.length > 1 && (
-                <button
-                  type="button"
-                  className="link-button"
-                  onClick={() => setLines((ls) => ls.filter((l) => l.id !== line.id))}
-                >
-                  Remove {line.label.trim() || `workload ${i + 1}`}
-                </button>
-              )}
-            </fieldset>
-          );
-        })}
+                <div className="field">
+                  <label htmlFor={fid("task")}>
+                    Task {guessedBadge(line.id, "taskType")}
+                  </label>
+                  <select
+                    id={fid("task")}
+                    value={line.taskType}
+                    onChange={(e) => update(line.id, { taskType: e.target.value as TaskType })}
+                  >
+                    {TASKS.map((t) => (
+                      <option key={t.value} value={t.value}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-        <div className="calc-actions">
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={() => setLines((ls) => [...ls, blankLine()])}
-            disabled={lines.length >= 20}
-          >
-            Add another workload
-          </button>
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => {
-              clearDraft();
-              setLines([blankLine()]);
-            }}
-          >
-            Start over
-          </button>
-        </div>
-      </form>
+                <div className="field">
+                  <label htmlFor={fid("quality")}>
+                    Quality you need {guessedBadge(line.id, "quality")}
+                  </label>
+                  <select
+                    id={fid("quality")}
+                    value={line.quality}
+                    onChange={(e) => update(line.id, { quality: e.target.value as QualityNeed })}
+                  >
+                    {QUALITY.map((q) => (
+                      <option key={q.value} value={q.value}>
+                        {q.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-      <section className="calc-results" aria-live="polite" aria-labelledby="results-title">
-        <h2 id="results-title" className="sr-only">
-          Your results
-        </h2>
-        {incomplete > 0 && analysis && (
-          <p className="results-incomplete">
-            {incomplete === 1 ? "One workload isn't" : `${incomplete} workloads aren't`} filled in
-            yet, so {incomplete === 1 ? "it's" : "they're"} not included below.
-          </p>
-        )}
-        {analysis ? (
-          <Results analysis={analysis} lines={parsed.lines} />
-        ) : (
-          <p className="results-empty">
-            Fill in requests and tokens for each workload to see what it should cost.
-          </p>
-        )}
-      </section>
+                {numberField("requestsPerMonth", "Requests per month")}
+                {numberField(
+                  "avgInputTokens",
+                  "Input tokens per request",
+                  "Average, including the system prompt.",
+                )}
+                {numberField(
+                  "avgOutputTokens",
+                  "Output tokens per request",
+                  "Average length of the reply.",
+                )}
+                {numberField(
+                  "cachedPrefixPct",
+                  "Repeated part of each prompt",
+                  "System prompt or shared context that's the same every time.",
+                  "%",
+                )}
+                {numberField(
+                  "batchablePct",
+                  "Requests that can wait 24 hours",
+                  "Overnight jobs, backfills, anything nobody is waiting on.",
+                  "%",
+                )}
+
+                {lines.length > 1 && (
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => setLines((ls) => ls.filter((l) => l.id !== line.id))}
+                  >
+                    Remove {line.label.trim() || `workload ${i + 1}`}
+                  </button>
+                )}
+              </fieldset>
+            );
+          })}
+
+          <div className="calc-actions">
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => setLines((ls) => [...ls, blankLine()])}
+              disabled={lines.length >= 20}
+            >
+              Add another workload
+            </button>
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => {
+                clearDraft();
+                setInferredById({});
+                setLines([blankLine()]);
+              }}
+            >
+              Start over
+            </button>
+          </div>
+        </form>
+
+        <section className="calc-results" aria-live="polite" aria-labelledby="results-title">
+          <h2 id="results-title" className="sr-only">
+            Your results
+          </h2>
+          {incomplete > 0 && analysis && (
+            <p className="results-incomplete">
+              {incomplete === 1 ? "One workload isn't" : `${incomplete} workloads aren't`} filled in
+              yet, so {incomplete === 1 ? "it's" : "they're"} not included below.
+            </p>
+          )}
+          {analysis ? (
+            <>
+              <Results analysis={analysis} lines={parsed.lines} />
+              <LeadCapture analysis={analysis} lines={parsed.lines} />
+            </>
+          ) : (
+            <p className="results-empty">
+              Describe your workload above or fill in requests and tokens to see what it should
+              cost.
+            </p>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

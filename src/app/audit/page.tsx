@@ -22,8 +22,8 @@ export default function AuditPage() {
       <main id="main" className="wrap audit">
         <h1 className="audit-title">Audit your LLM bill</h1>
         <p className="lede">
-          Add one line for each thing you use an LLM for. Your answers are saved in this browser
-          only, and nothing is sent anywhere.
+          Describe your workloads in plain English, or add one line per task below. Your draft stays
+          in this browser until you choose to save or share a report.
         </p>
         <Calculator />
       </main>

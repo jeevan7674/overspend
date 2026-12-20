@@ -711,3 +711,380 @@ a {
   font-size: 0.9rem;
   color: var(--color-ink-soft);
 }
+
+/* ── Plain-English intake ─────────────────────────────────────────────── */
+.calc-shell {
+  margin-top: 2rem;
+}
+
+.intake-card {
+  background: var(--color-paper);
+  border-radius: 0.25rem;
+  border-top: 4px solid var(--color-ink);
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 18px 40px -28px rgb(26 34 48 / 0.3);
+}
+
+@media (min-width: 40rem) {
+  .intake-card {
+    padding: 1.75rem 2rem;
+  }
+}
+
+.intake-head h2 {
+  font-size: 1.35rem;
+  max-width: none;
+}
+
+.intake-head .hint {
+  margin-top: 0.35rem;
+}
+
+.intake-form {
+  margin-top: 1rem;
+}
+
+.intake-form textarea {
+  width: 100%;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #8a94a3;
+  border-radius: 0.3rem;
+  background: var(--color-paper);
+  font: inherit;
+  color: inherit;
+  resize: vertical;
+  min-height: 5.5rem;
+}
+
+.intake-actions {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.25rem;
+}
+
+.button-compact {
+  margin-top: 0;
+  padding: 0.7rem 1.2rem;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  border: 0;
+}
+
+.button-compact:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.char-count {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: var(--color-ink-soft);
+}
+
+.intake-error {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--color-correction);
+  background: #fdf2f4;
+  color: var(--color-correction);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.intake-warning {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border-left: 3px solid var(--color-ink);
+  background: #fff9db;
+  font-size: 0.9rem;
+}
+
+.intake-notes {
+  margin-top: 0.6rem;
+  padding-left: 1.2rem;
+  list-style: disc;
+  color: var(--color-ink-soft);
+  font-size: 0.9rem;
+}
+
+.intake-review {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-rule);
+}
+
+.review-list {
+  margin-top: 1rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.review-card {
+  display: grid;
+  gap: 0.9rem 1.25rem;
+  padding: 1.25rem;
+  background: var(--color-page);
+  border-radius: 0.25rem;
+}
+
+@media (min-width: 48rem) {
+  .review-card {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.inferred-badge {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.2rem;
+  background: var(--color-highlight);
+  color: var(--color-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+
+/* ── Lever savings chart ──────────────────────────────────────────────── */
+.lever-chart {
+  margin-top: 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.lever-chart h3 {
+  font-size: 1.05rem;
+}
+
+.chart-caption {
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--color-ink-soft);
+}
+
+.chart-bars {
+  margin-top: 0.9rem;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.chart-row {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 1fr) minmax(4rem, 1.3fr) 4.5rem;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.85rem;
+}
+
+.chart-row-zero {
+  opacity: 0.55;
+}
+
+.chart-row-final {
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--color-rule);
+  font-weight: 700;
+}
+
+.chart-label {
+  line-height: 1.25;
+}
+
+.chart-track {
+  position: relative;
+  height: 0.85rem;
+  background: var(--color-page);
+  border-radius: 0.15rem;
+  overflow: hidden;
+}
+
+.chart-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 0.15rem;
+}
+
+.chart-bar-current {
+  background: var(--color-ink-soft);
+}
+
+.chart-bar-saving {
+  background: var(--color-correction);
+}
+
+.chart-bar-final {
+  background: var(--color-ink);
+}
+
+.chart-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── Top 3 model options ──────────────────────────────────────────────── */
+.top-options {
+  margin-top: 0.65rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--color-page);
+  border-radius: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.top-options-label {
+  color: var(--color-ink-soft);
+  margin-bottom: 0.35rem;
+}
+
+.top-options-list {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.top-options-list li {
+  padding-block: 0.15rem;
+  border-bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.opt-picked {
+  font-weight: 700;
+}
+
+.opt-tier {
+  color: var(--color-ink-soft);
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+
+.opt-badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  background: var(--color-highlight);
+  color: var(--color-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 0.15rem;
+}
+
+.opt-cost {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.results-source-note {
+  margin-top: 1.1rem;
+  font-size: 0.82rem;
+  color: var(--color-ink-soft);
+}
+
+/* ── Lead capture ─────────────────────────────────────────────────────── */
+.lead-capture {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid var(--color-ink);
+}
+
+.lead-capture h3 {
+  font-size: 1.15rem;
+}
+
+.lead-capture > .hint {
+  margin-top: 0.35rem;
+}
+
+.lead-form {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--color-ink-soft);
+  font-size: 0.82rem;
+}
+
+.share-row {
+  margin-top: 0.85rem;
+}
+
+.lead-success {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  background: #fff9db;
+  border-left: 3px solid var(--color-ink);
+  font-size: 0.9rem;
+}
+
+.share-link-box {
+  margin-top: 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  word-break: break-all;
+}
+
+.button-inline {
+  padding: 0.3rem 0.7rem;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border: 0;
+  border-radius: 0.25rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+/* ── Shared report page ───────────────────────────────────────────────── */
+.report-card {
+  margin-top: 2rem;
+  background: var(--color-paper);
+  border-radius: 0.25rem;
+  padding: 1.75rem;
+  box-shadow: 0 24px 48px -28px rgb(26 34 48 / 0.35);
+  max-width: 52rem;
+}
+
+@media (min-width: 48rem) {
+  .report-card {
+    padding: 2.25rem 2.5rem;
+  }
+}
+
+.report-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.report-meta {
+  font-weight: 650;
+  font-size: 0.95rem;
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}

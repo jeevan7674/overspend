@@ -1,10 +1,17 @@
-import { MODELS } from "@/lib/data/models";
+import { MODELS, PRICES_CHECKED_ON } from "@/lib/data/models";
 import type { LineAnalysis, WorkloadAnalysis } from "@/lib/engine/levers";
 import type { WorkloadLine } from "@/lib/engine/types";
 import { money, moneyRounded } from "@/lib/format";
+import { LeverChart } from "./LeverChart";
 
 const name = (id: string | null) =>
   (id && MODELS.find((m) => m.id === id)?.displayName) || id || "";
+
+const TIER_LABEL: Record<number, string> = {
+  1: "Tier 1 · Frontier",
+  2: "Tier 2 · Mid-tier",
+  3: "Tier 3 · Budget",
+};
 
 /** One sentence on the biggest change for this line. */
 function reason(line: LineAnalysis): string {
@@ -24,7 +31,15 @@ function reason(line: LineAnalysis): string {
   }
 }
 
-export function Results({ analysis, lines }: { analysis: WorkloadAnalysis; lines: WorkloadLine[] }) {
+export function Results({
+  analysis,
+  lines,
+  pricesCheckedOn = PRICES_CHECKED_ON,
+}: {
+  analysis: WorkloadAnalysis;
+  lines: WorkloadLine[];
+  pricesCheckedOn?: string;
+}) {
   if (analysis.currentMonthly === 0) {
     return <p className="results-empty">Add some requests to see what they cost.</p>;
   }
@@ -62,6 +77,8 @@ export function Results({ analysis, lines }: { analysis: WorkloadAnalysis; lines
         </p>
       )}
 
+      <LeverChart analysis={analysis} />
+
       <ul className="results-lines">
         {analysis.lines.map((l) => (
           <li key={l.lineId}>
@@ -73,9 +90,35 @@ export function Results({ analysis, lines }: { analysis: WorkloadAnalysis; lines
               {name(l.recommendedModelId)}, {money(l.optimisedCost)}
             </p>
             <p className="results-line-reason">{reason(l)}</p>
+
+            {l.topOptions.length > 0 && (
+              <div className="top-options">
+                <p className="top-options-label">Top 3 models meeting your quality bar (list cost/mo):</p>
+                <ol className="top-options-list">
+                  {l.topOptions.map((opt) => {
+                    const isPicked = opt.modelId === l.recommendedModelId;
+                    return (
+                      <li key={opt.modelId} className={isPicked ? "opt-picked" : undefined}>
+                        <span>
+                          {opt.displayName}
+                          {opt.tier ? <span className="opt-tier"> {TIER_LABEL[opt.tier]}</span> : null}
+                          {isPicked && <span className="opt-badge">Recommended</span>}
+                        </span>
+                        <span className="opt-cost">{money(opt.listCost)}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            )}
           </li>
         ))}
       </ul>
+
+      <p className="results-source-note">
+        List prices checked {pricesCheckedOn} on each provider&apos;s official pricing page. Every
+        recommendation is computed deterministically — no AI runs in the maths.
+      </p>
     </div>
   );
 }
