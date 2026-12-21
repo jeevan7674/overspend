@@ -1,4 +1,9 @@
 import {
+  CLAUDE_TOKENIZER_MULTIPLIER,
+  isClaude47Plus,
+} from "@/lib/data/pricing-alerts";
+import {
+  CACHE_HIT_RATE,
   COMMITTED_CAPACITY_DISCOUNT,
   MAX_TIER_FOR_QUALITY,
   ROUTABLE_SHARE,
@@ -25,6 +30,32 @@ export const LEVER_ORDER = [
   "committed",
 ] as const;
 export type Lever = (typeof LEVER_ORDER)[number];
+
+export interface AnalysisOptions {
+  /** Enable or disable individual levers. Omitted levers default to true. */
+  enabledLevers?: Partial<Record<Lever, boolean>>;
+  /** Override cache hit rate (0–1). Defaults to CACHE_HIT_RATE (0.9). */
+  cacheHitRate?: number;
+  /** Multiplier applied to per-task ROUTABLE_SHARE (clamped to <= 1). Defaults to 1. */
+  routableScale?: number;
+  /** Apply ~30% token overhead for Claude 4.7+ models. Defaults to false. */
+  adjustClaudeTokenizer?: boolean;
+}
+
+export const DEFAULT_ANALYSIS_OPTIONS: Required<Omit<AnalysisOptions, "enabledLevers">> & {
+  enabledLevers: Record<Lever, boolean>;
+} = {
+  enabledLevers: {
+    downgrade: true,
+    routing: true,
+    caching: true,
+    batch: true,
+    committed: true,
+  },
+  cacheHitRate: CACHE_HIT_RATE,
+  routableScale: 1,
+  adjustClaudeTokenizer: false,
+};
 
 export interface LeverStep {
   lever: Lever;
@@ -77,19 +108,37 @@ function tierOf(catalog: ModelCatalog, line: WorkloadLine, modelId: string): Tie
   return catalog.tiers[modelId]?.[line.taskType];
 }
 
-function planCost(line: WorkloadLine, s: PlanState): number {
-  const options = { useCaching: s.useCaching, useBatch: s.useBatch };
+function multiplierFor(modelId: string, adjustClaudeTokenizer: boolean): number {
+  return adjustClaudeTokenizer && isClaude47Plus(modelId) ? CLAUDE_TOKENIZER_MULTIPLIER : 1;
+}
+
+function planCost(
+  line: WorkloadLine,
+  s: PlanState,
+  cacheHitRate: number,
+  adjustClaudeTokenizer: boolean,
+): number {
   const primaryShare = 1 - s.routedShare;
   const primaryCost = monthlyCost(
     { ...line, requestsPerMonth: line.requestsPerMonth * primaryShare },
     s.primary,
-    options,
+    {
+      useCaching: s.useCaching,
+      useBatch: s.useBatch,
+      cacheHitRate,
+      tokenMultiplier: multiplierFor(s.primary.id, adjustClaudeTokenizer),
+    },
   );
   const routedCost = s.routed
     ? monthlyCost(
         { ...line, requestsPerMonth: line.requestsPerMonth * s.routedShare },
         s.routed,
-        options,
+        {
+          useCaching: s.useCaching,
+          useBatch: s.useBatch,
+          cacheHitRate,
+          tokenMultiplier: multiplierFor(s.routed.id, adjustClaudeTokenizer),
+        },
       )
     : 0;
   const total = primaryCost + routedCost;
@@ -97,22 +146,39 @@ function planCost(line: WorkloadLine, s: PlanState): number {
 }
 
 /** Models whose tier for this task meets the user's quality need, cheapest first. */
-export function eligibleModels(line: WorkloadLine, catalog: ModelCatalog): ModelOption[] {
+export function eligibleModels(
+  line: WorkloadLine,
+  catalog: ModelCatalog,
+  options?: Pick<AnalysisOptions, "adjustClaudeTokenizer">,
+): ModelOption[] {
   const maxTier = MAX_TIER_FOR_QUALITY[line.quality];
+  const adjust = options?.adjustClaudeTokenizer ?? false;
   return catalog.models
     .map((m) => ({
       modelId: m.id,
       displayName: m.displayName,
       tier: tierOf(catalog, line, m.id),
-      listCost: monthlyListCost(line, m),
+      listCost: monthlyListCost(line, m, multiplierFor(m.id, adjust)),
     }))
     .filter((o) => o.tier !== undefined && o.tier <= maxTier)
     .sort((a, b) => a.listCost - b.listCost);
 }
 
-export function analyseLine(line: WorkloadLine, catalog: ModelCatalog): LineAnalysis {
+export function analyseLine(
+  line: WorkloadLine,
+  catalog: ModelCatalog,
+  opts?: AnalysisOptions,
+): LineAnalysis {
+  const enabled: Record<Lever, boolean> = {
+    ...DEFAULT_ANALYSIS_OPTIONS.enabledLevers,
+    ...opts?.enabledLevers,
+  };
+  const cacheHitRate = opts?.cacheHitRate ?? CACHE_HIT_RATE;
+  const routableScale = opts?.routableScale ?? 1;
+  const adjustClaudeTokenizer = opts?.adjustClaudeTokenizer ?? false;
+
   const current = findModel(catalog, line.modelId);
-  const options = eligibleModels(line, catalog);
+  const options = eligibleModels(line, catalog, { adjustClaudeTokenizer });
 
   let state: PlanState = {
     primary: current,
@@ -122,12 +188,22 @@ export function analyseLine(line: WorkloadLine, catalog: ModelCatalog): LineAnal
     useBatch: false,
     committed: false,
   };
-  const currentCost = planCost(line, state);
+  const currentCost = planCost(line, state, cacheHitRate, adjustClaudeTokenizer);
   const steps: LeverStep[] = [];
 
   const record = (lever: Lever, next: PlanState, note: string) => {
-    const before = planCost(line, state);
-    const after = planCost(line, next);
+    const before = planCost(line, state, cacheHitRate, adjustClaudeTokenizer);
+    if (!enabled[lever]) {
+      steps.push({
+        lever,
+        costAfter: before,
+        saving: 0,
+        applied: false,
+        note: "Turned off in your assumptions.",
+      });
+      return;
+    }
+    const after = planCost(line, next, cacheHitRate, adjustClaudeTokenizer);
     // A lever that would not save money is skipped, not applied at a loss.
     if (after < before) {
       state = next;
@@ -137,12 +213,20 @@ export function analyseLine(line: WorkloadLine, catalog: ModelCatalog): LineAnal
     }
   };
 
-  // 1. Downgrade: the eligible model that is cheapest once its own caching and
-  // batch prices are counted. Picking by list price alone can choose a model
+  // 1. Downgrade: the eligible model that is cheapest once its own enabled caching
+  // and batch prices are counted. Picking by list price alone can choose a model
   // that has no caching over one that would end up cheaper with it.
   const bestTarget = options
     .map((o) => findModel(catalog, o.modelId))
-    .map((m) => ({ m, cost: monthlyCost(line, m, { useCaching: true, useBatch: true }) }))
+    .map((m) => ({
+      m,
+      cost: monthlyCost(line, m, {
+        useCaching: enabled.caching,
+        useBatch: enabled.batch,
+        cacheHitRate,
+        tokenMultiplier: multiplierFor(m.id, adjustClaudeTokenizer),
+      }),
+    }))
     .sort((a, b) => a.cost - b.cost)[0]?.m;
   if (bestTarget && bestTarget.id !== current.id) {
     const tier = tierOf(catalog, line, bestTarget.id);
@@ -156,11 +240,20 @@ export function analyseLine(line: WorkloadLine, catalog: ModelCatalog): LineAnal
   }
 
   // 2. Routing: send the easy share of requests to the cheapest tiered model.
-  const routable = ROUTABLE_SHARE[line.taskType];
+  const routable = Math.min(1, Math.max(0, ROUTABLE_SHARE[line.taskType] * routableScale));
   const budget = catalog.models
     .filter((m) => tierOf(catalog, line, m.id) !== undefined)
-    .sort((a, b) => monthlyListCost(line, a) - monthlyListCost(line, b))[0];
-  if (budget && budget.id !== state.primary.id && line.quality !== "cheapest_that_works") {
+    .sort(
+      (a, b) =>
+        monthlyListCost(line, a, multiplierFor(a.id, adjustClaudeTokenizer)) -
+        monthlyListCost(line, b, multiplierFor(b.id, adjustClaudeTokenizer)),
+    )[0];
+  if (
+    budget &&
+    routable > 0 &&
+    budget.id !== state.primary.id &&
+    line.quality !== "cheapest_that_works"
+  ) {
     record(
       "routing",
       { ...state, routed: budget, routedShare: routable },
@@ -174,7 +267,7 @@ export function analyseLine(line: WorkloadLine, catalog: ModelCatalog): LineAnal
   record(
     "caching",
     { ...state, useCaching: true },
-    `Cache the repeated ${Math.round(line.cachedPrefixShare * 100)}% of each prompt.`,
+    `Cache the repeated ${Math.round(line.cachedPrefixShare * 100)}% of each prompt (at ${Math.round(cacheHitRate * 100)}% hit rate).`,
   );
 
   // 4. Batch pricing on traffic that can wait 24 hours.
@@ -191,7 +284,7 @@ export function analyseLine(line: WorkloadLine, catalog: ModelCatalog): LineAnal
     `Meterline committed capacity: assumed flat ${COMMITTED_CAPACITY_DISCOUNT * 100}% off list price.`,
   );
 
-  const optimisedCost = planCost(line, state);
+  const optimisedCost = planCost(line, state, cacheHitRate, adjustClaudeTokenizer);
   return {
     lineId: line.id,
     currentModelId: current.id,
@@ -218,8 +311,9 @@ export interface WorkloadAnalysis {
 export function analyseWorkload(
   lines: WorkloadLine[],
   catalog: ModelCatalog,
+  opts?: AnalysisOptions,
 ): WorkloadAnalysis {
-  const analysed = lines.map((l) => analyseLine(l, catalog));
+  const analysed = lines.map((l) => analyseLine(l, catalog, opts));
   const savingByLever = Object.fromEntries(LEVER_ORDER.map((l) => [l, 0])) as Record<
     Lever,
     number
