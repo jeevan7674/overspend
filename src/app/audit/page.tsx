@@ -18,6 +18,9 @@ export default function AuditPage() {
         <Link href="/" className="wordmark" aria-label="Overspend home">
           Overspend
         </Link>
+        <nav className="header-nav" aria-label="Main">
+          <Link href="/models">Models &amp; prices</Link>
+        </nav>
       </header>
       <main id="main" className="wrap audit">
         <h1 className="audit-title">Audit your LLM bill</h1>

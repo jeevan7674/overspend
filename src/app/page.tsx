@@ -84,7 +84,8 @@ export default function Home() {
         <Link href="/" className="wordmark" aria-label="Overspend home">
           Overspend
         </Link>
-        <nav aria-label="Main">
+        <nav className="header-nav" aria-label="Main">
+          <Link href="/models">Models &amp; prices</Link>
           <a href="#prices">Where prices come from</a>
         </nav>
       </header>
@@ -100,9 +101,24 @@ export default function Home() {
             <Link className="button" href="/audit">
               Audit my LLM bill
             </Link>
-            <p className="fine">Free, no sign-up, about two minutes.</p>
+            <p className="fine">
+              Free, no sign-up, about two minutes — or try a sample bill in one click.
+            </p>
           </div>
           <AuditedBill workload={EXAMPLE_WORKLOAD} analysis={analysis} />
+        </section>
+
+        <section className="wrap" aria-label="Upcoming price change">
+          <div className="price-alert-strip">
+            <p>
+              <strong>Heads up for Jan 1, 2027:</strong> Gemini 3.8 Flash&apos;s introductory rate
+              doubles from $0.75/$3.75 to $1.50/$7.50 per 1M tokens. Preview 2027 pricing directly
+              inside the calculator.
+            </p>
+            <Link href="/audit" className="text-link">
+              Audit next month&apos;s bill
+            </Link>
+          </div>
         </section>
 
         <section className="checks wrap" aria-labelledby="checks-title">
@@ -130,9 +146,15 @@ export default function Home() {
               provider&apos;s own pricing page and checked on {checkedOn}. If a price changes,
               you can see exactly which one we used.
             </p>
-            <a className="text-link" href={`${REPO}/blob/main/PRICING_SOURCES.md`}>
-              Read every price and its source
-            </a>
+            <p>
+              <Link className="text-link" href="/models">
+                Explore all {MODELS.length} models &amp; tiers
+              </Link>
+              {" · "}
+              <a className="text-link" href={`${REPO}/blob/main/PRICING_SOURCES.md`}>
+                Read every price and its source
+              </a>
+            </p>
           </div>
           <ul className="provider-list">
             {providers.map(([p, n]) => (

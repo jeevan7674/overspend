@@ -1,18 +1,30 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { MODELS } from "@/lib/data/models";
+import { MODELS, PRICES_CHECKED_ON } from "@/lib/data/models";
+import { WORKLOAD_PRESETS } from "@/lib/data/presets";
+import {
+  PROJECTED_2027_DATE,
+  withProjected2027Pricing,
+} from "@/lib/data/pricing-alerts";
 import { TIERS } from "@/lib/data/tiers";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/draft-storage";
 import { analyseWorkload } from "@/lib/engine/levers";
 import type { QualityNeed, TaskType } from "@/lib/engine/types";
+import { moneyRounded } from "@/lib/format";
 import type { InferredField } from "@/lib/schema/intake";
 import { blankLine, type FormLine, parseForm } from "@/lib/workload-form";
+import {
+  AssumptionsBar,
+  DEFAULT_CALCULATOR_ASSUMPTIONS,
+  type CalculatorAssumptions,
+} from "./AssumptionsBar";
 import { LeadCapture } from "./LeadCapture";
 import { PlainEnglishIntake } from "./PlainEnglishIntake";
 import { Results } from "./Results";
 
-const CATALOG = { models: MODELS, tiers: TIERS };
+const BASE_CATALOG = { models: MODELS, tiers: TIERS };
+const CATALOG_2027 = withProjected2027Pricing(BASE_CATALOG);
 
 const PROVIDER_LABEL: Record<string, string> = {
   openai: "OpenAI",
@@ -60,6 +72,9 @@ const modelGroups = Object.entries(
 export function Calculator() {
   const [lines, setLines] = useState<FormLine[]>(() => [blankLine("line-1")]);
   const [inferredById, setInferredById] = useState<Record<string, InferredField[]>>({});
+  const [assumptions, setAssumptions] = useState<CalculatorAssumptions>(
+    DEFAULT_CALCULATOR_ASSUMPTIONS,
+  );
   const [restored, setRestored] = useState(false);
 
   // Restore the saved draft after hydration, so server and client HTML match.
@@ -74,12 +89,33 @@ export function Calculator() {
     if (restored) saveDraft(lines);
   }, [lines, restored]);
 
+  const activeCatalog = assumptions.useProjected2027 ? CATALOG_2027 : BASE_CATALOG;
+  const engineOptions = useMemo(
+    () => ({
+      enabledLevers: assumptions.enabledLevers,
+      cacheHitRate: assumptions.cacheHitRatePct / 100,
+      adjustClaudeTokenizer: assumptions.adjustClaudeTokenizer,
+    }),
+    [assumptions],
+  );
+
   const parsed = useMemo(() => parseForm(lines), [lines]);
   const analysis = useMemo(
-    () => (parsed.lines.length > 0 ? analyseWorkload(parsed.lines, CATALOG) : null),
-    [parsed],
+    () =>
+      parsed.lines.length > 0
+        ? analyseWorkload(parsed.lines, activeCatalog, engineOptions)
+        : null,
+    [parsed, activeCatalog, engineOptions],
   );
   const incomplete = lines.length - parsed.lines.length;
+
+  const lineCostById = useMemo(() => {
+    const map = new Map<string, number>();
+    if (analysis) {
+      for (const l of analysis.lines) map.set(l.lineId, l.currentCost);
+    }
+    return map;
+  }, [analysis]);
 
   const update = (id: string, patch: Partial<FormLine>) => {
     setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
@@ -100,6 +136,11 @@ export function Calculator() {
     setInferredById(nextInferred);
   };
 
+  const loadPreset = (presetLines: FormLine[]) => {
+    setLines(presetLines.map((l, idx) => ({ ...l, id: `${l.id}-${Date.now().toString(36)}-${idx}` })));
+    setInferredById({});
+  };
+
   const isGuessed = (lineId: string, field: keyof FormLine) => {
     const mapped = FORM_TO_INFERRED[field];
     return Boolean(mapped && inferredById[lineId]?.includes(mapped));
@@ -117,11 +158,30 @@ export function Calculator() {
     <div className="calc-shell">
       <PlainEnglishIntake onApply={applyIntake} />
 
+      <div className="preset-bar no-print" aria-label="Sample workloads">
+        <span className="preset-label">Or load a sample bill:</span>
+        {WORKLOAD_PRESETS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            className="preset-pill"
+            title={preset.summary}
+            onClick={() => loadPreset(preset.lines)}
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
+
+      <AssumptionsBar value={assumptions} onChange={setAssumptions} />
+
       <div className="calc">
         <form className="calc-form" onSubmit={(e) => e.preventDefault()} noValidate>
           {lines.map((line, i) => {
             const err = touched(line) ? (errors[i] ?? {}) : {};
             const fid = (name: string) => `${line.id}-${name}`;
+            const currentCost = lineCostById.get(line.id);
+
             const numberField = (
               name:
                 | "requestsPerMonth"
@@ -168,7 +228,14 @@ export function Calculator() {
 
             return (
               <fieldset key={line.id} className="calc-line">
-                <legend>{line.label.trim() || `Workload ${i + 1}`}</legend>
+                <legend>
+                  <span className="legend-row">
+                    <span>{line.label.trim() || `Workload ${i + 1}`}</span>
+                    {currentCost !== undefined && currentCost > 0 && (
+                      <span className="legend-cost">{moneyRounded(currentCost)}/mo</span>
+                    )}
+                  </span>
+                </legend>
 
                 <div className="field field-wide">
                   <label htmlFor={fid("label")}>
@@ -275,7 +342,7 @@ export function Calculator() {
             );
           })}
 
-          <div className="calc-actions">
+          <div className="calc-actions no-print">
             <button
               type="button"
               className="button button-secondary"
@@ -310,13 +377,23 @@ export function Calculator() {
           )}
           {analysis ? (
             <>
-              <Results analysis={analysis} lines={parsed.lines} />
-              <LeadCapture analysis={analysis} lines={parsed.lines} />
+              <Results
+                analysis={analysis}
+                lines={parsed.lines}
+                pricesCheckedOn={
+                  assumptions.useProjected2027 ? `${PROJECTED_2027_DATE} (projected)` : PRICES_CHECKED_ON
+                }
+                options={engineOptions}
+                usingProjected2027={assumptions.useProjected2027}
+              />
+              <div className="no-print">
+                <LeadCapture analysis={analysis} lines={parsed.lines} />
+              </div>
             </>
           ) : (
             <p className="results-empty">
-              Describe your workload above or fill in requests and tokens to see what it should
-              cost.
+              Describe your workload above, pick a sample bill, or fill in requests and tokens to
+              see what it should cost.
             </p>
           )}
         </section>

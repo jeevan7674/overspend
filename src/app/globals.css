@@ -1088,3 +1088,347 @@ a {
   gap: 0.75rem;
   align-items: center;
 }
+
+/* ── Header nav ───────────────────────────────────────────────────────── */
+.header-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: baseline;
+}
+
+/* ── Landing price-alert strip ────────────────────────────────────────── */
+.price-alert-strip {
+  background: var(--color-paper);
+  border-left: 4px solid var(--color-correction);
+  border-radius: 0.25rem;
+  padding: 1.15rem 1.5rem;
+  margin-bottom: 3rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  font-size: 0.95rem;
+}
+
+.price-alert-strip p {
+  max-width: 48rem;
+}
+
+.price-alert-strip .text-link {
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+/* ── Sample workload presets ──────────────────────────────────────────── */
+.preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.preset-label {
+  font-size: 0.9rem;
+  color: var(--color-ink-soft);
+  margin-right: 0.25rem;
+}
+
+.preset-pill {
+  padding: 0.4rem 0.85rem;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 1px solid #8a94a3;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.preset-pill:hover {
+  border-color: var(--color-ink);
+  background: #fff9db;
+}
+
+/* ── Assumptions & lever toggles ──────────────────────────────────────── */
+.assumptions-panel {
+  background: var(--color-paper);
+  border-radius: 0.25rem;
+  border: 1px solid var(--color-rule);
+  margin-bottom: 1.5rem;
+  padding: 0.85rem 1.25rem;
+}
+
+.assumptions-panel summary {
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 0.95rem;
+}
+
+.assumptions-summary-meta {
+  font-weight: 400;
+  color: var(--color-ink-soft);
+}
+
+.assumptions-body {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-rule);
+  display: grid;
+  gap: 1.25rem;
+}
+
+.assumptions-label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 650;
+  margin-bottom: 0.45rem;
+}
+
+.lever-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  background: var(--color-page);
+  border-radius: 0.25rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.toggle-pill input {
+  accent-color: var(--color-ink);
+}
+
+.assumptions-checks {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.check-row input {
+  margin-top: 0.25rem;
+  accent-color: var(--color-ink);
+}
+
+.legend-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.legend-cost {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-ink-soft);
+  white-space: nowrap;
+}
+
+/* ── Results enhancements ─────────────────────────────────────────────── */
+.saving-pct {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-ink-soft);
+}
+
+.report-export-actions {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.button-inline-outline {
+  background: transparent;
+  color: var(--color-ink);
+  border: 1px solid var(--color-ink);
+}
+
+.alert-banner {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.2rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.alert-2027 {
+  background: #fdf2f4;
+  border-left: 3px solid var(--color-correction);
+}
+
+.alert-tokenizer {
+  background: #fff9db;
+  border-left: 3px solid var(--color-ink);
+}
+
+.effort-tags {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.effort-pill {
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.2rem;
+  border: 1px solid var(--color-rule);
+  font-size: 0.76rem;
+  color: var(--color-ink-soft);
+  background: var(--color-paper);
+}
+
+/* ── /models explorer ─────────────────────────────────────────────────── */
+.models-shell {
+  margin-top: 2rem;
+}
+
+.models-controls {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: var(--color-paper);
+  border-radius: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .models-controls {
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  }
+}
+
+.models-meta {
+  font-size: 0.9rem;
+  color: var(--color-ink-soft);
+  margin-bottom: 0.85rem;
+}
+
+.models-table-wrap {
+  overflow-x: auto;
+  background: var(--color-paper);
+  border-radius: 0.25rem;
+  box-shadow: 0 18px 40px -28px rgb(26 34 48 / 0.25);
+}
+
+.models-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  min-width: 44rem;
+}
+
+.models-table th,
+.models-table td {
+  padding: 0.8rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--color-rule);
+  white-space: nowrap;
+}
+
+.models-table th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-soft);
+  border-bottom: 2px solid var(--color-ink);
+}
+
+.models-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.model-name {
+  font-weight: 650;
+}
+
+.table-badge {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.2rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.badge-alert {
+  background: #fdf2f4;
+  color: var(--color-correction);
+}
+
+.badge-note {
+  background: var(--color-highlight);
+  color: var(--color-ink);
+}
+
+.tier-chip {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.tier-1 {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.tier-2 {
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+.tier-3 {
+  background: #fff9db;
+  color: var(--color-ink);
+}
+
+/* ── Print stylesheet (Save as PDF) ───────────────────────────────────── */
+@media print {
+  html,
+  body {
+    background: #ffffff;
+  }
+
+  .no-print,
+  .site-header,
+  .skip-link,
+  .intake-card,
+  .assumptions-panel,
+  .calc-form {
+    display: none !important;
+  }
+
+  .calc {
+    display: block;
+  }
+
+  .calc-results,
+  .report-card {
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+    position: static;
+    max-width: none;
+  }
+}
